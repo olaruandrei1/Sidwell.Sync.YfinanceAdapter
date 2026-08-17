@@ -137,6 +137,56 @@ class RecommendationsView(APIView):
             return Response({"error": str(exc)}, status=502)
 
 
+class KeyStatsView(APIView):
+    """Valuation, risk, and analyst key statistics from Yahoo Finance (yfinance .info).
+
+    Exists because Finnhub (the other key-stats source) doesn't cover most non-US exchanges
+    (e.g. BVB/.RO tickers) — yfinance's .info dict has this data for those tickers instead.
+    """
+
+    def get(self, request: Request) -> Response:
+        import yfinance as yf
+
+        symbol = request.query_params.get("symbol", "")
+        if not symbol:
+            return Response({"error": "symbol required"}, status=400)
+
+        try:
+            ticker = yf.Ticker(symbol)
+            info = ticker.get_info()
+
+            buy = hold = sell = None
+            try:
+                recs = ticker.recommendations
+                if recs is not None and not recs.empty:
+                    latest = recs.iloc[-1]
+                    buy = int(latest.get("strongBuy", 0)) + int(latest.get("buy", 0))
+                    hold = int(latest.get("hold", 0))
+                    sell = int(latest.get("sell", 0)) + int(latest.get("strongSell", 0))
+            except Exception:
+                pass
+
+            result = {
+                "trailingPE": info.get("trailingPE"),
+                "priceToBook": info.get("priceToBook"),
+                "returnOnEquity": info.get("returnOnEquity"),
+                "beta": info.get("beta"),
+                "debtToEquity": info.get("debtToEquity"),
+                "revenueGrowth": info.get("revenueGrowth"),
+                "enterpriseToEbitda": info.get("enterpriseToEbitda"),
+                "marketCap": info.get("marketCap"),
+                "earningsTimestamp": info.get("earningsTimestamp"),
+                "targetMeanPrice": info.get("targetMeanPrice"),
+                "analystBuy": buy,
+                "analystHold": hold,
+                "analystSell": sell,
+            }
+
+            return Response(result)
+        except Exception as exc:
+            return Response({"error": str(exc)}, status=502)
+
+
 class LivePriceView(APIView):
     """Fast live prices from yfinance for simulation seeding."""
 

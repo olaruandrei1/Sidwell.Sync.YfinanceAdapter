@@ -6,6 +6,7 @@ from bridge.api.views import (
     AnalystTargetsView,
     FinancialsView,
     HealthView,
+    KeyStatsView,
     LivePriceView,
     PricesView,
     ProfileView,
@@ -21,4 +22,5 @@ urlpatterns = [
     path("api/v1/financials", FinancialsView.as_view()),
     path("api/v1/analyst-targets", AnalystTargetsView.as_view()),
     path("api/v1/recommendations", RecommendationsView.as_view()),
+    path("api/v1/key-stats", KeyStatsView.as_view()),
 ]
